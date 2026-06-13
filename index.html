@@ -1,0 +1,691 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Diseñador de Habitación</title>
+  <style>
+    *{box-sizing:border-box;margin:0;padding:0}
+    body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:#f0f0f0}
+    #app{display:flex;flex-direction:column;height:100vh;min-height:600px;background:#f0f0f0}
+    #toolbar{display:flex;align-items:center;gap:6px;padding:8px 10px;background:#ffffff;border-bottom:1px solid #ddd;flex-wrap:wrap}
+    .tb-group{display:flex;align-items:center;gap:4px;padding-right:8px;border-right:1px solid #e0e0e0}
+    .tb-group:last-child{border-right:none}
+    button.tb{padding:5px 8px;font-size:12px;border:1px solid #ccc;border-radius:6px;background:#fff;color:#222;cursor:pointer;display:flex;align-items:center;gap:4px;white-space:nowrap;font-family:inherit}
+    button.tb:hover{background:#f5f5f5}
+    button.tb.active{background:#dbeafe;border-color:#93c5fd;color:#1d4ed8}
+    button.tb.export-btn{background:#dcfce7;border-color:#86efac;color:#15803d}
+    button.tb.export-btn:hover{background:#bbf7d0}
+    button.tb.danger:hover{background:#fee2e2;color:#dc2626}
+    input.tb-input{padding:4px 6px;font-size:12px;border:1px solid #ccc;border-radius:6px;background:#fff;color:#222;width:52px;font-family:inherit}
+    label.tb-label{font-size:11px;color:#666}
+    #main{display:flex;flex:1;overflow:hidden}
+    #sidebar{width:185px;min-width:185px;background:#fff;border-right:1px solid #ddd;padding:10px;overflow-y:auto;display:flex;flex-direction:column;gap:8px}
+    .panel-title{font-size:10px;font-weight:600;color:#888;text-transform:uppercase;letter-spacing:.6px;margin-bottom:4px}
+    .shape-btn{display:flex;align-items:center;gap:8px;padding:6px 8px;border:1px solid #e5e5e5;border-radius:6px;cursor:pointer;font-size:12px;background:#fff;color:#222;width:100%;text-align:left;font-family:inherit}
+    .shape-btn:hover{background:#f5f5f5}
+    .shape-btn.active-tool{background:#fef9c3;border-color:#fde047;color:#854d0e}
+    #canvas-wrap{flex:1;overflow:auto;display:flex;align-items:flex-start;justify-content:flex-start;padding:20px;background:#e8e8e8}
+    #canvas{display:block;box-shadow:0 2px 12px rgba(0,0,0,0.15)}
+    .sep{height:1px;background:#eee;margin:4px 0}
+    .prop-row{display:flex;align-items:center;justify-content:space-between;margin-bottom:5px;gap:4px}
+    .prop-row label{font-size:11px;color:#666}
+    .prop-row input{width:64px;padding:3px 5px;font-size:12px;border:1px solid #ccc;border-radius:5px;background:#fff;color:#222;font-family:inherit}
+    .prop-row input[type=color]{width:32px;height:24px;padding:1px;border-radius:4px;cursor:pointer}
+    #measure-display{font-size:13px;font-weight:600;color:#92400e;padding:6px 8px;background:#fef3c7;border:1px solid #fde68a;border-radius:6px;display:none;text-align:center;margin-top:6px}
+    #bg-drop{border:1.5px dashed #ccc;border-radius:6px;padding:10px 6px;text-align:center;font-size:11px;color:#888;cursor:pointer;transition:background .15s;line-height:1.6}
+    #bg-drop:hover{background:#f5f5f5}
+    #bg-drop.drag-over{background:#dbeafe;border-color:#93c5fd}
+    .bg-controls{display:flex;flex-direction:column;gap:5px;margin-top:6px}
+    .slider-row{display:flex;align-items:center;gap:5px;font-size:11px;color:#666}
+    .slider-row label{min-width:54px}
+    .slider-row input[type=range]{flex:1;accent-color:#3b82f6}
+    .slider-row span{min-width:30px;text-align:right;font-size:11px;color:#444}
+    #status{font-size:11px;color:#888;padding:2px 0}
+  </style>
+</head>
+<body>
+<div id="app">
+  <div id="toolbar">
+    <div class="tb-group">
+      <label class="tb-label">Habitación (cm)</label>
+      <input class="tb-input" id="room-w" type="number" value="400" min="50" max="2000" title="Ancho">
+      <label class="tb-label">×</label>
+      <input class="tb-input" id="room-h" type="number" value="300" min="50" max="2000" title="Alto">
+      <button class="tb" id="btn-apply-room">✓ Aplicar</button>
+    </div>
+    <div class="tb-group">
+      <label class="tb-label">Escala</label>
+      <input class="tb-input" id="scale-input" type="number" value="2" min="0.5" max="10" step="0.5" style="width:44px">
+      <label class="tb-label">px/cm</label>
+    </div>
+    <div class="tb-group">
+      <button class="tb" id="btn-dup" title="Duplicar">⧉ Duplicar</button>
+      <button class="tb" id="btn-del" title="Eliminar">✕ Eliminar</button>
+      <button class="tb" id="btn-front" title="Traer al frente">↑ Frente</button>
+      <button class="tb" id="btn-back" title="Enviar atrás">↓ Atrás</button>
+    </div>
+    <div class="tb-group">
+      <button class="tb" id="btn-grid">⊞ Grilla</button>
+      <button class="tb active" id="btn-snap">⊡ Snap</button>
+      <button class="tb" id="btn-clear">↺ Limpiar</button>
+    </div>
+    <div class="tb-group">
+      <button class="tb export-btn" id="btn-export">⬇ Exportar PNG</button>
+    </div>
+  </div>
+  <div id="main">
+    <div id="sidebar">
+      <div>
+        <div class="panel-title">Herramientas</div>
+        <div style="display:flex;flex-direction:column;gap:4px">
+          <button class="shape-btn active-tool" id="tool-select">↖ Seleccionar / mover</button>
+          <button class="shape-btn" id="tool-ruler">📏 Regla de medición</button>
+        </div>
+        <div id="measure-display"></div>
+      </div>
+      <div class="sep"></div>
+      <div>
+        <div class="panel-title">Plano de fondo</div>
+        <div id="bg-drop">📐 Arrastra una imagen<br>o haz clic para cargar</div>
+        <input type="file" id="bg-file" accept="image/*" style="display:none">
+        <div class="bg-controls" id="bg-controls" style="display:none">
+          <div class="slider-row"><label>Opacidad</label><input type="range" id="bg-opacity" min="5" max="100" value="60" step="5"><span id="bg-opacity-val">60%</span></div>
+          <div class="slider-row"><label>Escala img</label><input type="range" id="bg-scale" min="20" max="200" value="100" step="1"><span id="bg-scale-val">100%</span></div>
+          <div class="slider-row"><label>Offset X</label><input type="range" id="bg-offx" min="-500" max="500" value="0" step="1"><span id="bg-offx-val">0</span></div>
+          <div class="slider-row"><label>Offset Y</label><input type="range" id="bg-offy" min="-500" max="500" value="0" step="1"><span id="bg-offy-val">0</span></div>
+          <button class="tb" id="btn-bg-clear" style="width:100%;justify-content:center;margin-top:2px">✕ Quitar imagen</button>
+        </div>
+      </div>
+      <div class="sep"></div>
+      <div>
+        <div class="panel-title">Agregar figura</div>
+        <div style="display:flex;flex-direction:column;gap:4px">
+          <button class="shape-btn" data-shape="rect">▭ Rectángulo</button>
+          <button class="shape-btn" data-shape="circle">○ Círculo / óvalo</button>
+          <button class="shape-btn" data-shape="line">— Línea / pared</button>
+          <button class="shape-btn" data-shape="door">🚪 Puerta</button>
+          <button class="shape-btn" data-shape="window">🪟 Ventana</button>
+        </div>
+      </div>
+      <div class="sep"></div>
+      <div>
+        <div class="panel-title">Muebles comunes</div>
+        <div style="display:flex;flex-direction:column;gap:4px">
+          <button class="shape-btn" data-preset="desk">🖥️ Escritorio</button>
+          <button class="shape-btn" data-preset="chair">🪑 Silla gamer</button>
+          <button class="shape-btn" data-preset="bed-single">🛏️ Cama 1p</button>
+          <button class="shape-btn" data-preset="bed-double">🛏️ Cama 2p</button>
+          <button class="shape-btn" data-preset="sofa">🛋️ Sofá</button>
+          <button class="shape-btn" data-preset="table">🪑 Mesa comedor</button>
+          <button class="shape-btn" data-preset="wardrobe">🪞 Clóset</button>
+          <button class="shape-btn" data-preset="bookshelf">📚 Librero</button>
+          <button class="shape-btn" data-preset="tv">📺 TV / rack</button>
+        </div>
+      </div>
+      <div class="sep"></div>
+      <div>
+        <div class="panel-title">Propiedades</div>
+        <div id="status">Sin selección</div>
+        <div id="prop-fields" style="display:none;margin-top:6px">
+          <div class="prop-row"><label>Ancho (cm)</label><input id="p-w" type="number" min="5"></div>
+          <div class="prop-row"><label>Alto (cm)</label><input id="p-h" type="number" min="5"></div>
+          <div class="prop-row"><label>X (cm)</label><input id="p-x" type="number"></div>
+          <div class="prop-row"><label>Y (cm)</label><input id="p-y" type="number"></div>
+          <div class="prop-row"><label>Ángulo (°)</label><input id="p-rot" type="number" step="5"></div>
+          <div class="prop-row"><label>Relleno</label><input id="p-fill" type="color" value="#c8d8e8"></div>
+          <div class="prop-row"><label>Borde</label><input id="p-stroke" type="color" value="#334455"></div>
+          <div class="prop-row"><label>Etiqueta</label><input id="p-label" type="text" style="width:100px;font-size:11px"></div>
+        </div>
+      </div>
+    </div>
+    <div id="canvas-wrap"><canvas id="canvas"></canvas></div>
+  </div>
+</div>
+
+<script>
+const canvas = document.getElementById('canvas');
+const ctx = canvas.getContext('2d');
+let pxPerCm=2, roomW=400, roomH=300;
+let shapes=[], selected=null, dragState=null;
+let resizeHandle=null, rotateMode=false;
+let showGrid=true, snapEnabled=true, snapSize=10;
+let idCounter=1, activeTool='select';
+let ruler={active:false,x1:0,y1:0,x2:0,y2:0,drawing:false};
+let savedRulers=[];
+let bgImageEl=null, bgBase64=null;
+let bgOpacity=0.6, bgScale=1, bgOffX=0, bgOffY=0;
+const HANDLE_R=5;
+
+const PRESETS={
+  'desk':      {w:120,h:60,label:'Escritorio',fill:'#d4e8f0',stroke:'#2255aa'},
+  'chair':     {w:70,h:70,label:'Silla gamer',fill:'#e8d0d0',stroke:'#882222'},
+  'bed-single':{w:90,h:190,label:'Cama 1p',fill:'#e8d8c8',stroke:'#885533'},
+  'bed-double':{w:140,h:190,label:'Cama 2p',fill:'#e8d8c8',stroke:'#885533'},
+  'sofa':      {w:160,h:70,label:'Sofá',fill:'#d8e0c8',stroke:'#446622'},
+  'table':     {w:100,h:60,label:'Mesa',fill:'#f0e8d0',stroke:'#886633'},
+  'wardrobe':  {w:150,h:55,label:'Clóset',fill:'#e0d8f0',stroke:'#553388'},
+  'bookshelf': {w:80,h:30,label:'Librero',fill:'#f0dcc8',stroke:'#774422'},
+  'tv':        {w:120,h:40,label:'TV/Rack',fill:'#d0d0d0',stroke:'#333333'},
+};
+
+function snap(v){return snapEnabled?Math.round(v/snapSize)*snapSize:v;}
+function toPx(v){return v*pxPerCm;}
+function toCm(v){return v/pxPerCm;}
+function roomOrigin(){return {x:20,y:20};}
+function canvasToWorld(cx,cy){const o=roomOrigin();return {x:toCm(cx-o.x),y:toCm(cy-o.y)};}
+function makeShape(type,x,y,w,h,label,fill,stroke){
+  return {id:idCounter++,type,x,y,w,h,label:label||type,fill:fill||'#c8d8e8',stroke:stroke||'#334455',rot:0};
+}
+
+function applyRoom(){
+  roomW=parseInt(document.getElementById('room-w').value)||400;
+  roomH=parseInt(document.getElementById('room-h').value)||300;
+  pxPerCm=parseFloat(document.getElementById('scale-input').value)||2;
+  canvas.width=roomW*pxPerCm+40;
+  canvas.height=roomH*pxPerCm+40;
+  draw();
+}
+
+function drawGrid(){
+  if(!showGrid) return;
+  ctx.save();
+  ctx.strokeStyle='rgba(100,140,180,0.15)';
+  ctx.lineWidth=0.5;
+  const o=roomOrigin(),W=toPx(roomW),H=toPx(roomH),step=snapSize*pxPerCm;
+  for(let x=0;x<=W;x+=step){ctx.beginPath();ctx.moveTo(o.x+x,o.y);ctx.lineTo(o.x+x,o.y+H);ctx.stroke();}
+  for(let y=0;y<=H;y+=step){ctx.beginPath();ctx.moveTo(o.x,o.y+y);ctx.lineTo(o.x+W,o.y+y);ctx.stroke();}
+  ctx.restore();
+}
+
+function drawBgImage(){
+  if(!bgImageEl) return;
+  const o=roomOrigin(),W=toPx(roomW),H=toPx(roomH);
+  ctx.save();
+  ctx.globalAlpha=bgOpacity;
+  ctx.drawImage(bgImageEl,o.x+bgOffX,o.y+bgOffY,W*bgScale,H*bgScale);
+  ctx.restore();
+}
+
+function drawRoom(){
+  const o=roomOrigin(),W=toPx(roomW),H=toPx(roomH);
+  ctx.clearRect(0,0,canvas.width,canvas.height);
+  ctx.fillStyle='#f8f6f0';
+  ctx.fillRect(o.x,o.y,W,H);
+  drawBgImage();
+  drawGrid();
+  ctx.strokeStyle='#223344';ctx.lineWidth=3;
+  ctx.strokeRect(o.x,o.y,W,H);
+  ctx.fillStyle='#223344';
+  const fs=Math.max(10,pxPerCm*5);
+  ctx.font=`bold ${fs}px sans-serif`;
+  ctx.textAlign='center';
+  ctx.fillText(roomW+'cm',o.x+W/2,o.y-6);
+  ctx.save();
+  ctx.translate(o.x-8,o.y+H/2);
+  ctx.rotate(-Math.PI/2);
+  ctx.fillText(roomH+'cm',0,0);
+  ctx.restore();
+}
+
+function drawShape(s,isSel){
+  const o=roomOrigin();
+  const cx=o.x+toPx(s.x)+toPx(s.w)/2,cy=o.y+toPx(s.y)+toPx(s.h)/2;
+  const pw=toPx(s.w),ph=toPx(s.h);
+  ctx.save();
+  ctx.translate(cx,cy);
+  ctx.rotate((s.rot||0)*Math.PI/180);
+  if(s.type==='circle'){
+    ctx.beginPath();ctx.ellipse(0,0,pw/2,ph/2,0,0,Math.PI*2);
+    ctx.fillStyle=s.fill;ctx.fill();
+    ctx.strokeStyle=isSel?'#1166cc':s.stroke;ctx.lineWidth=isSel?2:1;ctx.stroke();
+  } else if(s.type==='line'){
+    ctx.beginPath();ctx.moveTo(-pw/2,0);ctx.lineTo(pw/2,0);
+    ctx.strokeStyle=isSel?'#1166cc':s.stroke;ctx.lineWidth=Math.max(2,ph);ctx.stroke();
+  } else if(s.type==='door'){
+    ctx.fillStyle=s.fill;ctx.fillRect(-pw/2,-ph/2,pw,ph);
+    ctx.strokeStyle=isSel?'#1166cc':s.stroke;ctx.lineWidth=1.5;ctx.strokeRect(-pw/2,-ph/2,pw,ph);
+    ctx.beginPath();ctx.moveTo(-pw/2+2,ph/2-2);ctx.arc(-pw/2+2,-ph/2+2,ph-4,Math.PI/2,0,true);
+    ctx.setLineDash([3,3]);ctx.stroke();ctx.setLineDash([]);
+  } else if(s.type==='window'){
+    ctx.fillStyle='#c8e8f8';ctx.fillRect(-pw/2,-ph/2,pw,ph);
+    ctx.strokeStyle=isSel?'#1166cc':s.stroke;ctx.lineWidth=2;ctx.strokeRect(-pw/2,-ph/2,pw,ph);
+    ctx.lineWidth=0.8;
+    ctx.beginPath();ctx.moveTo(0,-ph/2);ctx.lineTo(0,ph/2);ctx.stroke();
+    ctx.beginPath();ctx.moveTo(-pw/2,0);ctx.lineTo(pw/2,0);ctx.stroke();
+  } else {
+    ctx.fillStyle=s.fill;ctx.fillRect(-pw/2,-ph/2,pw,ph);
+    ctx.strokeStyle=isSel?'#1166cc':s.stroke;ctx.lineWidth=isSel?2:1;ctx.strokeRect(-pw/2,-ph/2,pw,ph);
+  }
+  if(s.label&&pw>20){
+    ctx.fillStyle=isSel?'#0044aa':'#223344';
+    ctx.font=`${Math.min(12,pw/s.label.length*1.4)}px sans-serif`;
+    ctx.textAlign='center';ctx.textBaseline='middle';
+    ctx.fillText(s.label.length>18?s.label.slice(0,16)+'…':s.label,0,0);
+  }
+  if(s.w>0&&s.h>0&&s.type!=='line'){
+    ctx.fillStyle='rgba(80,100,120,0.55)';
+    ctx.font=`${Math.min(9,pw/8)}px sans-serif`;
+    ctx.textAlign='center';ctx.textBaseline='bottom';
+    ctx.fillText(`${s.w}×${s.h}cm`,0,ph/2-2);
+  }
+  if(isSel) drawHandles(s);
+  ctx.restore();
+}
+
+function drawHandles(s){
+  const pw=toPx(s.w)/2,ph=toPx(s.h)/2;
+  [[-pw,-ph],[pw,-ph],[pw,ph],[-pw,ph]].forEach(([hx,hy])=>{
+    ctx.beginPath();ctx.arc(hx,hy,HANDLE_R,0,Math.PI*2);
+    ctx.fillStyle='#fff';ctx.fill();
+    ctx.strokeStyle='#1166cc';ctx.lineWidth=1.5;ctx.stroke();
+  });
+  ctx.beginPath();ctx.arc(0,-ph-14,HANDLE_R+1,0,Math.PI*2);
+  ctx.fillStyle='#ff9900';ctx.fill();
+  ctx.strokeStyle='#cc6600';ctx.lineWidth=1.5;ctx.stroke();
+  ctx.beginPath();ctx.moveTo(0,-ph);ctx.lineTo(0,-ph-14);
+  ctx.strokeStyle='#cc6600';ctx.lineWidth=1;ctx.stroke();
+}
+
+function drawRulerLine(r,alpha){
+  const dist=Math.hypot(r.x2-r.x1,r.y2-r.y1);
+  if(dist<2) return;
+  const ax=r.x1,ay=r.y1,bx=r.x2,by=r.y2;
+  const angle=Math.atan2(by-ay,bx-ax);
+  const perpX=Math.sin(angle)*8,perpY=-Math.cos(angle)*8;
+  ctx.save();
+  ctx.globalAlpha=alpha||1;
+  ctx.strokeStyle='#cc6600';ctx.lineWidth=1.5;ctx.setLineDash([]);
+  ctx.beginPath();ctx.moveTo(ax,ay);ctx.lineTo(bx,by);ctx.stroke();
+  ctx.beginPath();ctx.moveTo(ax-perpX,ay-perpY);ctx.lineTo(ax+perpX,ay+perpY);ctx.stroke();
+  ctx.beginPath();ctx.moveTo(bx-perpX,by-perpY);ctx.lineTo(bx+perpX,by+perpY);ctx.stroke();
+  const mx=(ax+bx)/2,my=(ay+by)/2;
+  const label=toCm(dist).toFixed(1)+' cm';
+  ctx.font='bold 12px sans-serif';
+  const tw=ctx.measureText(label).width,pad=5;
+  ctx.save();
+  ctx.translate(mx,my);
+  let a=angle;
+  if(a>Math.PI/2||a<-Math.PI/2) a+=Math.PI;
+  ctx.rotate(a);
+  ctx.fillStyle='rgba(255,240,200,0.92)';
+  ctx.beginPath();ctx.roundRect(-tw/2-pad,-9,tw+pad*2,18,4);ctx.fill();
+  ctx.strokeStyle='#cc6600';ctx.lineWidth=0.8;ctx.stroke();
+  ctx.fillStyle='#7a3e00';ctx.textAlign='center';ctx.textBaseline='middle';
+  ctx.fillText(label,0,0);
+  ctx.restore();
+  ctx.restore();
+}
+
+function draw(){
+  drawRoom();
+  shapes.forEach(s=>{if(s!==selected)drawShape(s,false);});
+  if(selected) drawShape(selected,true);
+  savedRulers.forEach(r=>drawRulerLine(r,0.7));
+  if(ruler.drawing||ruler.active) drawRulerLine(ruler,1);
+}
+
+function exportPNG(){
+  const off=document.createElement('canvas');
+  off.width=canvas.width; off.height=canvas.height;
+  const oc=off.getContext('2d');
+  const o=roomOrigin(),W=toPx(roomW),H=toPx(roomH);
+  oc.fillStyle='#f8f6f0';
+  oc.fillRect(o.x,o.y,W,H);
+  const finish=()=>{
+    if(showGrid){
+      oc.save();oc.strokeStyle='rgba(100,140,180,0.15)';oc.lineWidth=0.5;
+      const step=snapSize*pxPerCm;
+      for(let x=0;x<=W;x+=step){oc.beginPath();oc.moveTo(o.x+x,o.y);oc.lineTo(o.x+x,o.y+H);oc.stroke();}
+      for(let y=0;y<=H;y+=step){oc.beginPath();oc.moveTo(o.x,o.y+y);oc.lineTo(o.x+W,o.y+y);oc.stroke();}
+      oc.restore();
+    }
+    oc.strokeStyle='#223344';oc.lineWidth=3;oc.strokeRect(o.x,o.y,W,H);
+    oc.fillStyle='#223344';
+    const fs=Math.max(10,pxPerCm*5);
+    oc.font=`bold ${fs}px sans-serif`;oc.textAlign='center';
+    oc.fillText(roomW+'cm',o.x+W/2,o.y-6);
+    oc.save();oc.translate(o.x-8,o.y+H/2);oc.rotate(-Math.PI/2);oc.fillText(roomH+'cm',0,0);oc.restore();
+    shapes.forEach(s=>drawShapeOn(oc,s));
+    savedRulers.forEach(r=>drawRulerOn(oc,r,0.7));
+    const link=document.createElement('a');
+    link.download='plano-habitacion.png';
+    link.href=off.toDataURL('image/png');
+    link.click();
+  };
+  if(bgBase64){
+    const img=new Image();
+    img.onload=()=>{
+      oc.save();oc.globalAlpha=bgOpacity;
+      oc.drawImage(img,o.x+bgOffX,o.y+bgOffY,W*bgScale,H*bgScale);
+      oc.restore();finish();
+    };
+    img.src=bgBase64;
+  } else { finish(); }
+}
+
+function drawShapeOn(c,s){
+  const o=roomOrigin();
+  const cx=o.x+toPx(s.x)+toPx(s.w)/2,cy=o.y+toPx(s.y)+toPx(s.h)/2;
+  const pw=toPx(s.w),ph=toPx(s.h);
+  c.save();c.translate(cx,cy);c.rotate((s.rot||0)*Math.PI/180);
+  if(s.type==='circle'){
+    c.beginPath();c.ellipse(0,0,pw/2,ph/2,0,0,Math.PI*2);
+    c.fillStyle=s.fill;c.fill();c.strokeStyle=s.stroke;c.lineWidth=1;c.stroke();
+  } else if(s.type==='line'){
+    c.beginPath();c.moveTo(-pw/2,0);c.lineTo(pw/2,0);
+    c.strokeStyle=s.stroke;c.lineWidth=Math.max(2,ph);c.stroke();
+  } else if(s.type==='door'){
+    c.fillStyle=s.fill;c.fillRect(-pw/2,-ph/2,pw,ph);
+    c.strokeStyle=s.stroke;c.lineWidth=1.5;c.strokeRect(-pw/2,-ph/2,pw,ph);
+    c.beginPath();c.moveTo(-pw/2+2,ph/2-2);c.arc(-pw/2+2,-ph/2+2,ph-4,Math.PI/2,0,true);
+    c.setLineDash([3,3]);c.stroke();c.setLineDash([]);
+  } else if(s.type==='window'){
+    c.fillStyle='#c8e8f8';c.fillRect(-pw/2,-ph/2,pw,ph);
+    c.strokeStyle=s.stroke;c.lineWidth=2;c.strokeRect(-pw/2,-ph/2,pw,ph);
+    c.lineWidth=0.8;
+    c.beginPath();c.moveTo(0,-ph/2);c.lineTo(0,ph/2);c.stroke();
+    c.beginPath();c.moveTo(-pw/2,0);c.lineTo(pw/2,0);c.stroke();
+  } else {
+    c.fillStyle=s.fill;c.fillRect(-pw/2,-ph/2,pw,ph);
+    c.strokeStyle=s.stroke;c.lineWidth=1;c.strokeRect(-pw/2,-ph/2,pw,ph);
+  }
+  if(s.label&&pw>20){
+    c.fillStyle='#223344';
+    c.font=`${Math.min(12,pw/s.label.length*1.4)}px sans-serif`;
+    c.textAlign='center';c.textBaseline='middle';
+    c.fillText(s.label.length>18?s.label.slice(0,16)+'…':s.label,0,0);
+  }
+  if(s.w>0&&s.h>0&&s.type!=='line'){
+    c.fillStyle='rgba(80,100,120,0.55)';
+    c.font=`${Math.min(9,pw/8)}px sans-serif`;
+    c.textAlign='center';c.textBaseline='bottom';
+    c.fillText(`${s.w}×${s.h}cm`,0,ph/2-2);
+  }
+  c.restore();
+}
+
+function drawRulerOn(c,r,alpha){
+  const dist=Math.hypot(r.x2-r.x1,r.y2-r.y1);
+  if(dist<2) return;
+  const ax=r.x1,ay=r.y1,bx=r.x2,by=r.y2;
+  const angle=Math.atan2(by-ay,bx-ax);
+  const perpX=Math.sin(angle)*8,perpY=-Math.cos(angle)*8;
+  c.save();c.globalAlpha=alpha||1;
+  c.strokeStyle='#cc6600';c.lineWidth=1.5;c.setLineDash([]);
+  c.beginPath();c.moveTo(ax,ay);c.lineTo(bx,by);c.stroke();
+  c.beginPath();c.moveTo(ax-perpX,ay-perpY);c.lineTo(ax+perpX,ay+perpY);c.stroke();
+  c.beginPath();c.moveTo(bx-perpX,by-perpY);c.lineTo(bx+perpX,by+perpY);c.stroke();
+  const mx=(ax+bx)/2,my=(ay+by)/2;
+  const label=toCm(dist).toFixed(1)+' cm';
+  c.font='bold 12px sans-serif';
+  const tw=c.measureText(label).width,pad=5;
+  c.save();c.translate(mx,my);
+  let a=angle;if(a>Math.PI/2||a<-Math.PI/2) a+=Math.PI;
+  c.rotate(a);
+  c.fillStyle='rgba(255,240,200,0.92)';
+  c.beginPath();c.roundRect(-tw/2-pad,-9,tw+pad*2,18,4);c.fill();
+  c.strokeStyle='#cc6600';c.lineWidth=0.8;c.stroke();
+  c.fillStyle='#7a3e00';c.textAlign='center';c.textBaseline='middle';
+  c.fillText(label,0,0);
+  c.restore();c.restore();
+}
+
+function getShapeAt(cx,cy){
+  const o=roomOrigin();
+  for(let i=shapes.length-1;i>=0;i--){
+    const s=shapes[i];
+    const sx=o.x+toPx(s.x)+toPx(s.w)/2,sy=o.y+toPx(s.y)+toPx(s.h)/2;
+    const dx=cx-sx,dy=cy-sy;
+    const rad=-(s.rot||0)*Math.PI/180;
+    const lx=dx*Math.cos(rad)-dy*Math.sin(rad);
+    const ly=dx*Math.sin(rad)+dy*Math.cos(rad);
+    if(Math.abs(lx)<=toPx(s.w)/2+3&&Math.abs(ly)<=toPx(s.h)/2+3) return s;
+  }
+  return null;
+}
+
+function getHandleAt(cx,cy,s){
+  if(!s) return null;
+  const o=roomOrigin();
+  const sx=o.x+toPx(s.x)+toPx(s.w)/2,sy=o.y+toPx(s.y)+toPx(s.h)/2;
+  const dx=cx-sx,dy=cy-sy;
+  const rad=-(s.rot||0)*Math.PI/180;
+  const lx=dx*Math.cos(rad)-dy*Math.sin(rad);
+  const ly=dx*Math.sin(rad)+dy*Math.cos(rad);
+  const pw=toPx(s.w)/2,ph=toPx(s.h)/2;
+  for(const [hx,hy,name] of [[-pw,-ph,'nw'],[pw,-ph,'ne'],[pw,ph,'se'],[-pw,ph,'sw']]){
+    if(Math.hypot(lx-hx,ly-hy)<HANDLE_R+3) return name;
+  }
+  if(Math.hypot(lx,ly+ph+14)<HANDLE_R+4) return 'rot';
+  return null;
+}
+
+function updateProps(){
+  const pf=document.getElementById('prop-fields'),st=document.getElementById('status');
+  if(!selected){st.textContent='Sin selección';pf.style.display='none';return;}
+  st.textContent=selected.label||selected.type;
+  pf.style.display='block';
+  document.getElementById('p-w').value=Math.round(selected.w);
+  document.getElementById('p-h').value=Math.round(selected.h);
+  document.getElementById('p-x').value=Math.round(selected.x);
+  document.getElementById('p-y').value=Math.round(selected.y);
+  document.getElementById('p-rot').value=Math.round(selected.rot||0);
+  document.getElementById('p-fill').value=selected.fill;
+  document.getElementById('p-stroke').value=selected.stroke;
+  document.getElementById('p-label').value=selected.label||'';
+}
+
+function applyProps(){
+  if(!selected) return;
+  selected.w=Math.max(5,parseFloat(document.getElementById('p-w').value)||selected.w);
+  selected.h=Math.max(1,parseFloat(document.getElementById('p-h').value)||selected.h);
+  selected.x=parseFloat(document.getElementById('p-x').value)||selected.x;
+  selected.y=parseFloat(document.getElementById('p-y').value)||selected.y;
+  selected.rot=parseFloat(document.getElementById('p-rot').value)||0;
+  selected.fill=document.getElementById('p-fill').value;
+  selected.stroke=document.getElementById('p-stroke').value;
+  selected.label=document.getElementById('p-label').value;
+  draw();
+}
+['p-w','p-h','p-x','p-y','p-rot','p-fill','p-stroke','p-label'].forEach(id=>{
+  const el=document.getElementById(id);
+  if(el) el.addEventListener('input',applyProps);
+});
+
+function setActiveTool(t){
+  activeTool=t;
+  document.getElementById('tool-select').classList.toggle('active-tool',t==='select');
+  document.getElementById('tool-ruler').classList.toggle('active-tool',t==='ruler');
+  canvas.style.cursor=t==='ruler'?'crosshair':'default';
+  if(t==='select'){ruler.drawing=false;ruler.active=false;}
+}
+
+function updateMeasureDisplay(){
+  const el=document.getElementById('measure-display');
+  if(ruler.active||ruler.drawing){
+    const dist=Math.hypot(ruler.x2-ruler.x1,ruler.y2-ruler.y1);
+    el.style.display='block';
+    el.textContent='📏 '+toCm(dist).toFixed(1)+' cm';
+  } else { el.style.display='none'; }
+}
+
+function loadBgImage(file){
+  if(!file||!file.type.startsWith('image/')) return;
+  const reader=new FileReader();
+  reader.onload=e=>{
+    bgBase64=e.target.result;
+    const img=new Image();
+    img.onload=()=>{bgImageEl=img;draw();};
+    img.src=bgBase64;
+    document.getElementById('bg-controls').style.display='block';
+  };
+  reader.readAsDataURL(file);
+}
+
+const bgDrop=document.getElementById('bg-drop');
+bgDrop.addEventListener('click',()=>document.getElementById('bg-file').click());
+document.getElementById('bg-file').addEventListener('change',e=>loadBgImage(e.target.files[0]));
+bgDrop.addEventListener('dragover',e=>{e.preventDefault();bgDrop.classList.add('drag-over');});
+bgDrop.addEventListener('dragleave',()=>bgDrop.classList.remove('drag-over'));
+bgDrop.addEventListener('drop',e=>{e.preventDefault();bgDrop.classList.remove('drag-over');loadBgImage(e.dataTransfer.files[0]);});
+
+document.getElementById('bg-opacity').addEventListener('input',function(){bgOpacity=this.value/100;document.getElementById('bg-opacity-val').textContent=this.value+'%';draw();});
+document.getElementById('bg-scale').addEventListener('input',function(){bgScale=this.value/100;document.getElementById('bg-scale-val').textContent=this.value+'%';draw();});
+document.getElementById('bg-offx').addEventListener('input',function(){bgOffX=parseInt(this.value);document.getElementById('bg-offx-val').textContent=this.value;draw();});
+document.getElementById('bg-offy').addEventListener('input',function(){bgOffY=parseInt(this.value);document.getElementById('bg-offy-val').textContent=this.value;draw();});
+document.getElementById('btn-bg-clear').addEventListener('click',()=>{
+  bgImageEl=null;bgBase64=null;
+  document.getElementById('bg-controls').style.display='none';
+  document.getElementById('bg-file').value='';draw();
+});
+
+canvas.addEventListener('mousedown',e=>{
+  const rect=canvas.getBoundingClientRect();
+  const cx=e.clientX-rect.left,cy=e.clientY-rect.top;
+  if(activeTool==='ruler'){
+    ruler.drawing=true;ruler.active=true;
+    ruler.x1=cx;ruler.y1=cy;ruler.x2=cx;ruler.y2=cy;return;
+  }
+  const h=selected?getHandleAt(cx,cy,selected):null;
+  if(h){
+    if(h==='rot'){
+      const o=roomOrigin();
+      const sx=o.x+toPx(selected.x)+toPx(selected.w)/2;
+      const sy=o.y+toPx(selected.y)+toPx(selected.h)/2;
+      rotateMode=true;
+      dragState={startAngle:Math.atan2(cy-sy,cx-sx),startRot:selected.rot||0};
+    } else {
+      resizeHandle=h;
+      dragState={startX:cx,startY:cy,origX:selected.x,origY:selected.y,origW:selected.w,origH:selected.h,startRot:selected.rot||0};
+    }
+    return;
+  }
+  const s=getShapeAt(cx,cy);
+  if(s){
+    selected=s;
+    const wc=canvasToWorld(cx,cy);
+    dragState={mode:'move',ox:wc.x-s.x,oy:wc.y-s.y};
+    updateProps();draw();
+  } else {selected=null;dragState=null;updateProps();draw();}
+});
+
+canvas.addEventListener('mousemove',e=>{
+  const rect=canvas.getBoundingClientRect();
+  const cx=e.clientX-rect.left,cy=e.clientY-rect.top;
+  if(activeTool==='ruler'&&ruler.drawing){
+    ruler.x2=snapEnabled?Math.round(cx/(snapSize*pxPerCm))*snapSize*pxPerCm:cx;
+    ruler.y2=snapEnabled?Math.round(cy/(snapSize*pxPerCm))*snapSize*pxPerCm:cy;
+    if(e.shiftKey){const dx=ruler.x2-ruler.x1,dy=ruler.y2-ruler.y1;if(Math.abs(dx)>=Math.abs(dy))ruler.y2=ruler.y1;else ruler.x2=ruler.x1;}
+    updateMeasureDisplay();draw();return;
+  }
+  if(!dragState||!selected) return;
+  if(rotateMode){
+    const o=roomOrigin();
+    const sx=o.x+toPx(selected.x)+toPx(selected.w)/2;
+    const sy=o.y+toPx(selected.y)+toPx(selected.h)/2;
+    const angle=Math.atan2(cy-sy,cx-sx);
+    let deg=(dragState.startRot+(angle-dragState.startAngle)*180/Math.PI)%360;
+    if(snapEnabled) deg=Math.round(deg/15)*15;
+    selected.rot=deg;updateProps();draw();return;
+  }
+  if(resizeHandle){
+    const dx=toCm(cx-dragState.startX),dy=toCm(cy-dragState.startY);
+    const rad=(dragState.startRot||0)*Math.PI/180;
+    const lx=dx*Math.cos(rad)+dy*Math.sin(rad);
+    const ly=-dx*Math.sin(rad)+dy*Math.cos(rad);
+    let nw=dragState.origW,nh=dragState.origH,nx=dragState.origX,ny=dragState.origY;
+    if(resizeHandle.includes('e')) nw=Math.max(5,snap(dragState.origW+lx));
+    if(resizeHandle.includes('s')) nh=Math.max(5,snap(dragState.origH+ly));
+    if(resizeHandle.includes('w')){nw=Math.max(5,snap(dragState.origW-lx));nx=snap(dragState.origX+dragState.origW-nw);}
+    if(resizeHandle.includes('n')){nh=Math.max(5,snap(dragState.origH-ly));ny=snap(dragState.origY+dragState.origH-nh);}
+    selected.w=nw;selected.h=nh;selected.x=nx;selected.y=ny;
+    updateProps();draw();return;
+  }
+  if(dragState.mode==='move'){
+    const wc=canvasToWorld(cx,cy);
+    selected.x=snap(wc.x-dragState.ox);
+    selected.y=snap(wc.y-dragState.oy);
+    updateProps();draw();
+  }
+});
+
+canvas.addEventListener('mouseup',e=>{
+  if(activeTool==='ruler'&&ruler.drawing){
+    ruler.drawing=false;
+    const dist=Math.hypot(ruler.x2-ruler.x1,ruler.y2-ruler.y1);
+    if(dist>4) savedRulers.push({...ruler}); else ruler.active=false;
+    updateMeasureDisplay();draw();return;
+  }
+  dragState=null;resizeHandle=null;rotateMode=false;
+});
+
+canvas.addEventListener('dblclick',e=>{
+  if(activeTool==='ruler'){
+    savedRulers=[];ruler.active=false;ruler.drawing=false;
+    updateMeasureDisplay();draw();return;
+  }
+  const rect=canvas.getBoundingClientRect();
+  const cx=e.clientX-rect.left,cy=e.clientY-rect.top;
+  const s=getShapeAt(cx,cy);
+  if(s){const newLabel=prompt('Etiqueta:',s.label);if(newLabel!==null){s.label=newLabel;updateProps();draw();}}
+});
+
+document.querySelectorAll('[data-shape]').forEach(btn=>{
+  btn.addEventListener('click',()=>{
+    const t=btn.dataset.shape;
+    let w=100,h=60;
+    if(t==='line'){w=150;h=5;} if(t==='door'){w=80;h=80;}
+    if(t==='window'){w=100;h=20;} if(t==='circle'){w=80;h=80;}
+    const s=makeShape(t,snap(roomW/2-w/2),snap(roomH/2-h/2),w,h,t);
+    shapes.push(s);selected=s;setActiveTool('select');updateProps();draw();
+  });
+});
+document.querySelectorAll('[data-preset]').forEach(btn=>{
+  btn.addEventListener('click',()=>{
+    const p=PRESETS[btn.dataset.preset];if(!p) return;
+    const s=makeShape('rect',snap(roomW/2-p.w/2),snap(roomH/2-p.h/2),p.w,p.h,p.label,p.fill,p.stroke);
+    shapes.push(s);selected=s;setActiveTool('select');updateProps();draw();
+  });
+});
+
+document.getElementById('btn-apply-room').addEventListener('click',applyRoom);
+document.getElementById('scale-input').addEventListener('input',applyRoom);
+document.getElementById('tool-select').addEventListener('click',()=>setActiveTool('select'));
+document.getElementById('tool-ruler').addEventListener('click',()=>setActiveTool('ruler'));
+document.getElementById('btn-dup').addEventListener('click',()=>{
+  if(!selected) return;
+  const clone={...selected,id:idCounter++,x:snap(selected.x+10),y:snap(selected.y+10)};
+  shapes.push(clone);selected=clone;updateProps();draw();
+});
+document.getElementById('btn-del').addEventListener('click',()=>{
+  if(!selected) return;
+  shapes=shapes.filter(s=>s!==selected);selected=null;updateProps();draw();
+});
+document.getElementById('btn-front').addEventListener('click',()=>{
+  if(!selected) return;
+  shapes=shapes.filter(s=>s!==selected);shapes.push(selected);draw();
+});
+document.getElementById('btn-back').addEventListener('click',()=>{
+  if(!selected) return;
+  shapes=shapes.filter(s=>s!==selected);shapes.unshift(selected);draw();
+});
+document.getElementById('btn-grid').addEventListener('click',()=>{showGrid=!showGrid;draw();});
+document.getElementById('btn-snap').addEventListener('click',function(){
+  snapEnabled=!snapEnabled;this.classList.toggle('active',snapEnabled);
+});
+document.getElementById('btn-clear').addEventListener('click',()=>{
+  if(confirm('¿Borrar todos los objetos?')){
+    shapes=[];selected=null;savedRulers=[];ruler.active=false;
+    bgImageEl=null;bgBase64=null;
+    document.getElementById('bg-controls').style.display='none';
+    document.getElementById('bg-file').value='';
+    updateProps();draw();
+  }
+});
+document.getElementById('btn-export').addEventListener('click',exportPNG);
+
+applyRoom();
+</script>
+</body>
+</html>
